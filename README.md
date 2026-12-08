@@ -33,8 +33,9 @@ for the deliberate scope cuts.
 1. A build enters the queue with a label that matches a configured template.
 2. `XcpngCloud.provision()` clones the named golden image on the pool. On a file-backed storage
    repository the clone is copy-on-write and returns in under a second; no disk is copied up front.
-3. The clone starts. The plugin writes the agent name and the JNLP connection secret into the VM
-   record's `xenstore-data`, where the guest reads them at first boot. This keeps the secret off any
+3. Before the clone starts, the plugin writes the agent name and the JNLP connection secret into the
+   VM record's `xenstore-data`, then starts it; the guest reads them at first boot. The order matters:
+   `xenstore-data` set on a running VM does not reach the guest. This keeps the secret off any
    command line and out of the golden image, but `xenstore-data` is part of the VM record: until the
    agent connects, the secret is readable by anyone with read access to the VM record. The plugin
    removes it as soon as the agent comes online. See [Security notes](#security-notes) for the
