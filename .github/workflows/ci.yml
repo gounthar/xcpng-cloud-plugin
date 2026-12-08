@@ -8,11 +8,18 @@
 ---
 name: ci
 
+# A change that touches only Markdown (README, docs/, the community files) has nothing here to
+# build or lint, so it skips the run. No test reads a .md file, and no ruleset requires these
+# checks, so a skipped run cannot leave a pull request waiting on a check that never starts.
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
   pull_request:
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 permissions:
