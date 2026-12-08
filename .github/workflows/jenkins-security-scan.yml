@@ -10,12 +10,17 @@
 ---
 name: Jenkins Security Scan
 
+# Markdown-only changes skip the scan, for the same reason as ci.yml.
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 permissions:
