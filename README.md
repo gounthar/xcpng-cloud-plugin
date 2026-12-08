@@ -405,8 +405,7 @@ table, the Packer workflow and its honest status, and the produced template name
   Xen Orchestra user who can see the VM, a metadata export or a backup) can read it through `xe vm-param-get param-name=xenstore-data` or the
   XO advanced tab. The plugin scrubs the secret from the VM record the moment the agent comes online,
   so the exposure runs from just before the VM starts until the agent connects (seconds on the lab
-  pool), not the life of the
-  build. The secret is an HMAC bound to a single node name on a short-lived, single-use VM, so reading
+  pool), not the life of the build. The secret is an HMAC bound to a single node name on a short-lived, single-use VM, so reading
   it in that window lets an attacker impersonate that one agent, not the controller. The optional SSH
   key is seeded the same way and is not scrubbed; because it is a public key, its presence in the VM
   record is not a secret disclosure.
