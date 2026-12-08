@@ -1088,8 +1088,8 @@ public final class XoRestClient implements HypervisorClient, XapiEraVms {
             }
         }
         // The seed rides in this one call: it has to be in the VM record before the VM starts,
-        // because setting xenStoreData through XO on a running VM updates the VM record but not
-        // the guest's xenstore tree.
+        // because in one lab run (2026-12-08) a PATCH of xenStoreData through XO on a running VM
+        // updated the VM record but not the guest's xenstore tree.
         call("PATCH", vmPath(vm), patch, READ_TIMEOUT);
         // Separate, and after: see the javadoc for why the dynamic min cannot ride in the body above.
         ObjectNode pin = MAPPER.createObjectNode();
