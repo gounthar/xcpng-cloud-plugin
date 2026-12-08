@@ -33,8 +33,8 @@ for the deliberate scope cuts.
 1. A build enters the queue with a label that matches a configured template.
 2. `XcpngCloud.provision()` clones the named golden image on the pool. On a file-backed storage
    repository the clone is copy-on-write and returns in under a second; no disk is copied up front.
-3. The clone starts. The plugin writes the agent name and the JNLP connection secret into the VM
-   record's `xenstore-data`, where the guest reads them at first boot. This keeps the secret off any
+3. Before the clone starts, the plugin writes the agent name and the JNLP connection secret into the
+   VM record's `xenstore-data`, then starts it; the guest reads them at boot. This keeps the secret off any
    command line and out of the golden image, but `xenstore-data` is part of the VM record: until the
    agent connects, the secret is readable by anyone with read access to the VM record. The plugin
    removes it as soon as the agent comes online. See [Security notes](#security-notes) for the
@@ -404,8 +404,8 @@ table, the Packer workflow and its honest status, and the produced template name
   pool: until the agent connects, anyone with read access to the VM record (an XAPI read-only role, a
   Xen Orchestra user who can see the VM, a metadata export or a backup) can read it through `xe vm-param-get param-name=xenstore-data` or the
   XO advanced tab. The plugin scrubs the secret from the VM record the moment the agent comes online,
-  so the exposure is the boot-until-connect window (seconds on the lab pool), not the life of the
-  build. The secret is an HMAC bound to a single node name on a short-lived, single-use VM, so reading
+  so the exposure runs from just before the VM starts until the agent connects (seconds on the lab
+  pool), not the life of the build. The secret is an HMAC bound to a single node name on a short-lived, single-use VM, so reading
   it in that window lets an attacker impersonate that one agent, not the controller. The optional SSH
   key is seeded the same way and is not scrubbed; because it is a public key, its presence in the VM
   record is not a secret disclosure.
