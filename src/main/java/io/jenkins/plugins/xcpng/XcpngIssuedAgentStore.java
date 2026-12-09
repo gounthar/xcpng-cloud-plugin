@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import jenkins.model.Jenkins;
+import jenkins.util.SystemProperties;
 
 /**
  * What this plugin itself gave each of its agents to connect with, held outside the agents.
@@ -39,6 +40,11 @@ import jenkins.model.Jenkins;
  * start that has the store, by {@link #seedAtStartup}. That runs before any request is served, so what is on
  * disk then is trusted exactly as it was before the upgrade. Until the seed has run, {@link #matches} answers
  * true for everything, which is the earlier behaviour and lasts only for that part of the first startup.
+ *
+ * <p>The seed runs once. An agent written while that had already happened but this store was not being kept, by
+ * an older plugin version after a downgrade, or one left behind by a store file that could not be read, is not
+ * in the record and is refused. An administrator who has reviewed the XCP-ng agent definitions on disk can set
+ * {@link #RESEED_PROPERTY} for one start to record those agents too; see {@link #seedAndPrune(Iterable, boolean)}.
  */
 @Extension
 public class XcpngIssuedAgentStore implements Saveable {
@@ -47,6 +53,12 @@ public class XcpngIssuedAgentStore implements Saveable {
 
     /** Guards the file write; see {@link XcpngLeakedVmStore} for why the whole write is serialized. */
     private static final Object SAVE_LOCK = new Object();
+
+    /**
+     * System property that seeds the store again at startup, read once by {@link #seedAtStartup}. It records the
+     * XCP-ng agents on disk that the store does not know, and changes no record it already holds.
+     */
+    static final String RESEED_PROPERTY = XcpngIssuedAgentStore.class.getName() + ".reseed";
 
     /**
      * Node name to what was issued under it. Not final: {@link XmlFile#unmarshal} writes whatever map XStream
@@ -83,24 +95,46 @@ public class XcpngIssuedAgentStore implements Saveable {
      */
     @Initializer(after = InitMilestone.JOB_LOADED)
     public static void seedAtStartup() {
-        get().seedAndPrune(Jenkins.get().getNodes());
+        get().seedAndPrune(Jenkins.get().getNodes(), SystemProperties.getBoolean(RESEED_PROPERTY));
     }
 
-    synchronized void seedAndPrune(@NonNull Iterable<Node> nodes) {
+    void seedAndPrune(@NonNull Iterable<Node> nodes) {
+        seedAndPrune(nodes, false);
+    }
+
+    /**
+     * Seed, then prune. With {@code reseed}, every XCP-ng agent on disk that has no record is recorded from its own
+     * definition, as at the first start, even though the store was seeded before.
+     *
+     * <p>A reseed only adds. An agent that already has a record keeps it, so a definition rewritten since the
+     * plugin issued it is still refused: the property is for agents the store never saw, not for overriding the
+     * check on ones it did.
+     */
+    synchronized void seedAndPrune(@NonNull Iterable<Node> nodes, boolean reseed) {
+        boolean seeding = !seeded || reseed;
         Set<String> present = new HashSet<>();
+        int added = 0;
         for (Node node : nodes) {
             if (node instanceof XcpngAgent agent) {
                 present.add(agent.getNodeName());
-                if (!seeded) {
-                    issuedByNode.putIfAbsent(agent.getNodeName(), Issued.of(agent));
+                if (seeding && issuedByNode.putIfAbsent(agent.getNodeName(), Issued.of(agent)) == null) {
+                    added++;
                 }
             }
         }
         if (!seeded) {
             LOGGER.log(Level.INFO, () -> "Recorded " + present.size() + " existing XCP-ng agent(s) as issued");
         }
+        // Whenever the property is set, first seed or not: left set, it trusts every unrecorded node on every start.
+        if (reseed) {
+            int count = added;
+            LOGGER.log(
+                    Level.WARNING,
+                    () -> RESEED_PROPERTY + " is set: recorded " + count + " XCP-ng agent(s) on disk that were not"
+                            + " in the issued-agent store as issued. Remove the property before the next restart.");
+        }
         boolean pruned = issuedByNode.keySet().retainAll(present);
-        if (!seeded || pruned) {
+        if (!seeded || added > 0 || pruned) {
             seeded = true;
             saveQuietly();
         }

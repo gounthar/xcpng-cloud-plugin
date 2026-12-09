@@ -480,6 +480,20 @@ decision, add a logger for `io.jenkins.plugins.xcpng.XcpngNoDelayProvisionerStra
 **Manage Jenkins** then **System Log**; each round in which a build waits with no free executor logs the
 number of waiting builds and what was planned for them.
 
+**After a downgrade and upgrade, agents are refused at launch and their VMs are left on teardown.** The
+plugin keeps a record of the agents it built, in `io.jenkins.plugins.xcpng.XcpngIssuedAgentStore.xml`
+under `JENKINS_HOME`, and refuses any XCP-ng agent that is not in it: the agent is not launched, and its
+teardown leaves the pool alone and lists the agent on the refused-teardown banner described below. A release without that
+record writes agents into the node list but not into the record, so after downgrading and upgrading again
+those agents are refused. The same happens to every existing agent if the record file cannot be read,
+which is logged at SEVERE. Once you have checked that the XCP-ng agent definitions under `nodes/` are
+ones this controller created, start Jenkins once with
+`-Dio.jenkins.plugins.xcpng.XcpngIssuedAgentStore.reseed=true`, then remove it. That start records every
+XCP-ng agent on disk that has no record, and logs how many at WARNING. It changes no record that already
+exists, so an agent whose definition was edited after the plugin created it stays refused. If you would
+rather not trust the definitions, leave the property unset, find those VMs with a dry run of
+`python3 tools/reaper.py` once their agents are gone, and reclaim them with its `--apply` procedure (see Known limitations below).
+
 **A banner lists agents whose teardown was refused because the plugin did not issue them.** The plugin
 keeps a record of the connection details and VM it gave each agent, and an agent that no longer matches it
 (a `config.xml` edited or copied by hand, a node restored from another controller's backup, or every agent
