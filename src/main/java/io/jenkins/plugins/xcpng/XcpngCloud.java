@@ -336,11 +336,10 @@ public class XcpngCloud extends Cloud {
         // A config predating the backend field deserializes this to null (XStream skips the initializer),
         // and every such config was written by a release that spoke only XAPI. Record that explicitly, so
         // the cloud is refused by name rather than silently read as the new default; the operator's own
-        // save of the form is what moves it to XO.
+        // save of the form is what moves it to XO. Not logged here: configuration as code may replace this
+        // cloud with an XO one a moment later, and the warning would then be false (#392). See
+        // XcpngRemovedBackendMonitor#warnAtStartup.
         backend = XcpngBackend.resolve(backend);
-        if (!backend.isSupported()) {
-            LOGGER.log(Level.WARNING, () -> Messages.XcpngCloud_backend_removed("cloud '" + name + "'"));
-        }
         // A pre-#149 config carries the leaked-VM set on the cloud itself. Hand it to the store now, while
         // this object is still the one holding it: configuration-as-code may replace the cloud before
         // anything asks it for its leaks, and a migration that waited for that question would never be asked
