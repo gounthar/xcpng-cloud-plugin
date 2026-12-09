@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.SleepBuilder;
@@ -56,6 +57,15 @@ class XcpngNoDelayProvisionerStrategyTest {
 
     /** How long a build may wait for its clone before the strategy counts as not having acted. */
     private static final long WINDOW_MILLIS = TimeUnit.SECONDS.toMillis(10);
+
+    /**
+     * These tests provision real clones, so core launches them on its remoting pool; {@link #cleanUp} terminates
+     * the agents but does not wait for those launches (#328).
+     */
+    @AfterEach
+    void awaitAgentLaunches() throws InterruptedException {
+        AgentLaunches.awaitAll();
+    }
 
     // ---- The arithmetic ----
 
