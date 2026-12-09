@@ -124,6 +124,12 @@ public class XcpngRemovedBackendMonitor extends AdministrativeMonitor {
         return XcpngLeakedVmStore.get().onRemovedBackend();
     }
 
+    /** The dry run for {@code cloud}, as {@code message.jelly} prints it. */
+    @NonNull
+    public String reaperCommand(@NonNull String cloud) {
+        return ReaperCommand.forCloud(cloud);
+    }
+
     /**
      * Stop tracking the removed-backend entries of {@code cloud} whose ref is {@code vmRef}. Only those: an entry
      * on a supported backend is the sweep's, or the held-leak banner's, to settle. A ref that no longer matches

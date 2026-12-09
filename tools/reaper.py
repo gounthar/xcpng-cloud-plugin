@@ -377,6 +377,15 @@ def main():
     )
     args = parser.parse_args()
 
+    # "if args.cloud" below reads an empty name as no filter at all, so --cloud='' would select every marked VM on
+    # the pool while looking cloud-scoped. A banner prints --cloud='<name>' for whatever name it holds, and that can
+    # be empty. Refuse it, dry run included, before the pool is contacted.
+    if args.cloud is not None and not args.cloud.strip():
+        parser.error(
+            "--cloud is empty; it would select every marked VM on the pool. Give the cloud name, or omit --cloud"
+            " to mean every cloud"
+        )
+
     if args.prefix is not None and args.cloud:
         parser.error("--cloud filters the marker; it cannot be combined with --prefix")
 

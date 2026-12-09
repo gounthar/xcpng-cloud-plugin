@@ -43,7 +43,7 @@
             </li>
           </j:forEach>
         </ul>
-        <p><code>tools/reaper.py --cloud ${cloud.key}</code></p>
+        <p><code>${it.reaperCommand(cloud.key)}</code></p>
       </j:forEach>
       <p>${%forgetHelp}</p>
       <p>${%reclaimHelp}</p>

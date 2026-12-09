@@ -1,0 +1,29 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <div class="jenkins-alert jenkins-alert-warning">
+    <p>${%intro}</p>
+    <j:if test="${it.storeUnreadable}">
+      <p>${%unreadable}</p>
+    </j:if>
+    <ul>
+      <j:forEach var="entry" items="${it.refused}">
+        <li>
+          <form method="post" action="${rootURL}/${it.url}/forget" class="xcpng-forget">
+            <j:choose>
+              <j:when test="${entry.cloudName != null}">${%row(entry.nodeName, entry.vmRef, entry.cloudName)}</j:when>
+              <j:otherwise>${%rowNoCloud(entry.nodeName, entry.vmRef)}</j:otherwise>
+            </j:choose>
+            <j:if test="${entry.storeUnreadable}"><j:out value=" "/>${%unreadableRow}</j:if>
+            <input type="hidden" name="node" value="${entry.nodeName}"/>
+            <input type="hidden" name="vmRef" value="${entry.vmRef}"/>
+            <f:submit value="${%forget}"/>
+          </form>
+          <j:if test="${entry.reaperCommand != null}">
+            <code>${entry.reaperCommand}</code>
+          </j:if>
+        </li>
+      </j:forEach>
+    </ul>
+    <p>${%forgetHelp}</p>
+  </div>
+</j:jelly>

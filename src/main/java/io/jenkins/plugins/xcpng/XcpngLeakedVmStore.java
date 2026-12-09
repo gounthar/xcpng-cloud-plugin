@@ -380,8 +380,8 @@ public class XcpngLeakedVmStore implements Saveable {
             LOGGER.log(
                     Level.INFO,
                     () -> "Forgot leaked XCP-ng VM " + vm + " of cloud " + cloudName + " at the request of " + user
-                            + "; it is no longer retried. If it still exists, find it with tools/reaper.py --cloud "
-                            + cloudName);
+                            + "; it is no longer retried. If it still exists, find it with "
+                            + ReaperCommand.forCloud(cloudName));
         }
     }
 

@@ -1500,7 +1500,7 @@ public class XcpngCloud extends Cloud {
                     () -> "Leaked XCP-ng VM " + vm + " for cloud " + name + " has been held for " + sweeps
                             + " sweeps: " + why + ". Its teardown was refused because the pool read it Halted while"
                             + " its agent was connected (#48), and it is not deleted on that reading. A dry run of"
-                            + " tools/reaper.py --cloud " + name + " --dom0-check reports whether dom0 still runs"
+                            + " " + ReaperCommand.forCloud(name, "--dom0-check") + " reports whether dom0 still runs"
                             + " it. This entry clears once the VM is gone or the pool reads it running");
         } else {
             LOGGER.log(
@@ -1562,7 +1562,7 @@ public class XcpngCloud extends Cloud {
                 () -> "Leaked XCP-ng VM " + vm.getVmRef() + " of " + agent + " for cloud " + name
                         + " was provisioned over the removed " + vm.getBackend() + " backend at " + where
                         + ", and this plugin can no longer destroy it. It may still be running. Reclaim it with"
-                        + " tools/reaper.py --cloud " + name + ", which finds it by its owner marker, then click"
+                        + " " + ReaperCommand.forCloud(name) + ", which finds it by its owner marker, then click"
                         + " Forget beside it under Manage Jenkins");
     }
 

@@ -214,7 +214,7 @@ class XcpngHeldLeakSweepTest {
         assertEquals(11, fake.stateReads(), "every sweep must have read the state");
         assertEquals(0, destroyCount(fake), fake.calls().toString());
         String message = severe.get(0).getMessage();
-        assertTrue(message.contains("tools/reaper.py --cloud xcpng --dom0-check"), message);
+        assertTrue(message.contains("python3 tools/reaper.py --cloud='xcpng' --dom0-check"), message);
         assertTrue(cloud.leakedVmRefs().contains(VM), "reporting it must not drop it: there is no age-out");
     }
 
