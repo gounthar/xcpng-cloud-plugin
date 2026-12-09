@@ -486,7 +486,7 @@ keeps a record of the connection details and VM it gave each agent, and an agent
 when that record could not be read at startup) is never given a session to the pool. Its teardown destroys
 nothing, and the banner under **Manage Jenkins** names the node, the VM it claimed and its cloud. None of
 that has been checked against the pool, and nothing on the list is ever deleted automatically. Find the
-plugin's VMs by owner marker with a dry run of `tools/reaper.py --cloud <cloud>`, reclaim the ones that
+plugin's VMs by owner marker with a dry run of `python3 tools/reaper.py --cloud=<cloud>`, reclaim the ones that
 belong to no running agent, then press **Forget** on the row.
 
 ## Known limitations

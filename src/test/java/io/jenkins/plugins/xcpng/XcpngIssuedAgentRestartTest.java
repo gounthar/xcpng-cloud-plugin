@@ -87,6 +87,24 @@ class XcpngIssuedAgentRestartTest {
         });
     }
 
+    /** A listed row, and a Forget, both survive a restart, with every field the banner shows (#365). */
+    @Test
+    void refusedTeardownsAndForgetSurviveARestart() throws Throwable {
+        sessions.then(r -> {
+            XcpngRefusedTeardownMonitor monitor = XcpngRefusedTeardownMonitor.get();
+            monitor.record("node-a", "vm-a", "xcpng", false);
+            monitor.record("node-b", "vm-b", null, true);
+            monitor.record("node-c", "vm-c", "other", false);
+            monitor.doForget("node-c", "vm-c");
+        });
+        sessions.then(r -> assertEquals(
+                List.of("node-a vm-a xcpng false", "node-b vm-b null true"),
+                XcpngRefusedTeardownMonitor.get().getRefused().stream()
+                        .map(e -> e.getNodeName() + " " + e.getVmRef() + " " + e.getCloudName() + " "
+                                + e.isStoreUnreadable())
+                        .toList()));
+    }
+
     private static List<String> refusedTeardowns() {
         return XcpngRefusedTeardownMonitor.get().getRefused().stream()
                 .map(e -> e.getNodeName() + " " + e.getVmRef() + " " + e.isStoreUnreadable())

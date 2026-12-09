@@ -17,8 +17,8 @@
             <input type="hidden" name="vmRef" value="${entry.vmRef}"/>
             <f:submit value="${%forget}"/>
           </form>
-          <j:if test="${entry.reaperCloud != null}">
-            <code>tools/reaper.py --cloud ${entry.reaperCloud}</code>
+          <j:if test="${entry.reaperCommand != null}">
+            <code>${entry.reaperCommand}</code>
           </j:if>
         </li>
       </j:forEach>

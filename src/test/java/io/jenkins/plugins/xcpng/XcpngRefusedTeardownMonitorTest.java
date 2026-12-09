@@ -141,7 +141,7 @@ class XcpngRefusedTeardownMonitorTest {
         String text = r.createWebClient().goTo("manage/").asNormalizedText();
 
         assertTrue(text.contains("Agent node-365 named VM vm-365 of cloud xcpng"), text);
-        assertTrue(text.contains("tools/reaper.py --cloud xcpng"), text);
+        assertTrue(text.contains("python3 tools/reaper.py --cloud='xcpng'"), text);
         assertTrue(text.contains("Agent node-nocloud named VM vm-nocloud, with no cloud"), text);
         assertFalse(text.contains("could not be read when Jenkins started"), "control for the test below: " + text);
     }
@@ -160,7 +160,27 @@ class XcpngRefusedTeardownMonitorTest {
 
         assertTrue(text.contains("Agent node-evil named VM vm-evil of cloud x; touch /tmp/p"), text);
         assertFalse(text.contains("--cloud x;"), "a claimed name must never reach the command: " + text);
-        assertTrue(text.contains("tools/reaper.py --cloud xcpng"), "control: a configured cloud gets one: " + text);
+        assertTrue(
+                text.contains("python3 tools/reaper.py --cloud='xcpng'"),
+                "control: a configured cloud gets one: " + text);
+    }
+
+    /**
+     * A configured name is chosen by an administrator, but it still goes into a shell. Quoted and passed with
+     * {@code --cloud=}, a space, a quote or a would-be option stays part of the name.
+     */
+    @Test
+    void aConfiguredNameIsQuotedInTheCommand(JenkinsRule r) throws Exception {
+        String hostile = "it's lab --apply --include-live";
+        XcpngCloud cloud = new XcpngCloud(hostile, "https://pool.example.test", "cred", null, 2, List.of(TEMPLATE));
+        r.jenkins.clouds.add(cloud);
+        monitor().record("node-q", "vm-q", hostile, false);
+
+        assertEquals(
+                "python3 tools/reaper.py --cloud='it'\\''s lab --apply --include-live'",
+                monitor().getRefused().get(0).getReaperCommand());
+        String text = r.createWebClient().goTo("manage/").asNormalizedText();
+        assertTrue(text.contains("python3 tools/reaper.py --cloud='it'\\''s lab --apply --include-live'"), text);
     }
 
     @Test

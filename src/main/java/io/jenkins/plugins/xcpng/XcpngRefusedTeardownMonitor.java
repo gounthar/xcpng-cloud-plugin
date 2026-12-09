@@ -207,6 +207,21 @@ public class XcpngRefusedTeardownMonitor extends AdministrativeMonitor implement
                     : null;
         }
 
+        /**
+         * The reaper dry run for this row's cloud, or null when {@link #getReaperCloud} offers none. The name is
+         * single-quoted for a POSIX shell and passed as {@code --cloud=}, so neither a space, a metacharacter nor a
+         * leading dash in an administrator's cloud name can change what the command does.
+         */
+        @CheckForNull
+        public String getReaperCommand() {
+            String cloud = getReaperCloud();
+            return cloud == null ? null : "python3 tools/reaper.py --cloud=" + shellQuote(cloud);
+        }
+
+        static String shellQuote(String s) {
+            return "'" + s.replace("'", "'\\''") + "'";
+        }
+
         public boolean isStoreUnreadable() {
             return storeUnreadable;
         }
