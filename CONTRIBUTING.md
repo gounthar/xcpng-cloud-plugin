@@ -71,6 +71,13 @@ CI also runs `actionlint` over the workflows, `pytest` over `tools/tests`, `imag
 inside a `debian:13` container, and `packer validate` on the image template. None of that needs a
 pool either. Building the golden image itself does, and cannot happen in CI.
 
+The repository's Actions policy allows workflows to start only on the events they already use:
+`pull_request`, `pull_request_target`, `push`, `release`, `schedule`, `workflow_call` and
+`workflow_dispatch`. A workflow triggered by anything else (`issue_comment`, `workflow_run`,
+`merge_group`, ...) ends in `startup_failure` with no job log at all. If your pull request adds such
+a trigger, say so in the description, so a maintainer can add the event to the policy before the
+merge.
+
 ## Claims about behaviour
 
 If a change, a comment, or a documentation line tells a reader how something behaves, say where
