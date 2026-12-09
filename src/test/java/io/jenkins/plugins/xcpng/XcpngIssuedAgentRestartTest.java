@@ -32,6 +32,7 @@ class XcpngIssuedAgentRestartTest {
     private static final String NAME = "xcpng-agent-1";
     private static final String FOREIGN = "xcpng-foreign";
     private static final String FOREIGN_VM = "vm/foreign/1";
+    private static final String EDITED_VM = "vm/edited/1";
 
     @RegisterExtension
     private final JenkinsSessionExtension sessions = new JenkinsSessionExtension();
@@ -74,6 +75,61 @@ class XcpngIssuedAgentRestartTest {
         // Unlike a missing store, a damaged one is not a first start: neither teardown may reach the pool.
         // anUnissuedNodeStaysRefusedAcrossARestart is the control, where the provisioned agent's does.
         sessions.then(r -> assertEquals(Set.of(), leaksOnceReclaimed(r)));
+    }
+
+    @Test
+    void aReseedRecordsANodeTheStoreNeverSaw() throws Throwable {
+        String[] vmRef = new String[1];
+        sessions.then(r -> vmRef[0] = provisionAndWriteForeign(r));
+        // What a downgrade leaves: a node written while the store was not being kept, after it was seeded.
+        // anUnissuedNodeStaysRefusedAcrossARestart is the control, without the property.
+        reseeding(() -> sessions.then(r -> assertEquals(Set.of(vmRef[0], FOREIGN_VM), leaksOnceReclaimed(r))));
+    }
+
+    @Test
+    void aReseedRecoversFromAnUnreadableStore() throws Throwable {
+        String[] vmRef = new String[1];
+        sessions.then(r -> {
+            vmRef[0] = provisionAndWriteForeign(r);
+            File store = new File(r.jenkins.getRootDir(), XcpngIssuedAgentStore.class.getName() + ".xml");
+            Files.writeString(
+                    store.toPath(),
+                    "<io.jenkins.plugins.xcpng.XcpngIssuedAgentStore><issuedByNode",
+                    StandardCharsets.UTF_8);
+        });
+        // anUnreadableStoreTrustsNothing is the control, without the property.
+        reseeding(() -> sessions.then(r -> assertEquals(Set.of(vmRef[0], FOREIGN_VM), leaksOnceReclaimed(r))));
+    }
+
+    @Test
+    void aReseedKeepsTheRecordOfAnEditedNode() throws Throwable {
+        sessions.then(r -> {
+            String vmRef = provisionAndWriteForeign(r);
+            File config = new File(r.jenkins.getRootDir(), "nodes/" + NAME + "/config.xml");
+            String xml = Files.readString(config.toPath(), StandardCharsets.UTF_8);
+            assertTrue(xml.contains("<vmRef>" + vmRef + "</vmRef>"), "the agent's definition names its VM");
+            Files.writeString(
+                    config.toPath(),
+                    xml.replace("<vmRef>" + vmRef + "</vmRef>", "<vmRef>" + EDITED_VM + "</vmRef>"),
+                    StandardCharsets.UTF_8);
+        });
+        // The edited agent has a record, so the reseed leaves it alone and its teardown stays refused; only the
+        // foreign node, which had none, is recorded.
+        reseeding(() -> sessions.then(r -> assertEquals(Set.of(FOREIGN_VM), leaksOnceReclaimed(r))));
+    }
+
+    private interface Session {
+        void run() throws Throwable;
+    }
+
+    /** Run a session with the reseed property set for its startup, and clear it afterwards. */
+    private static void reseeding(Session session) throws Throwable {
+        System.setProperty(XcpngIssuedAgentStore.RESEED_PROPERTY, "true");
+        try {
+            session.run();
+        } finally {
+            System.clearProperty(XcpngIssuedAgentStore.RESEED_PROPERTY);
+        }
     }
 
     /** Provision one agent, then write a second, unissued node next to it on disk. Returns the agent's VM handle. */
