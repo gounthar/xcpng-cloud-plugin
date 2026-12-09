@@ -491,8 +491,8 @@ ones this controller created, start Jenkins once with
 `-Dio.jenkins.plugins.xcpng.XcpngIssuedAgentStore.reseed=true`, then remove it. That start records every
 XCP-ng agent on disk that has no record, and logs how many at WARNING. It changes no record that already
 exists, so an agent whose definition was edited after the plugin created it stays refused. If you would
-rather not trust the definitions, leave the property unset and reclaim those VMs with a dry run of
-`tools/reaper.py` once their agents are gone.
+rather not trust the definitions, leave the property unset, find those VMs with a dry run of
+`tools/reaper.py` once their agents are gone, and reclaim them with its `--apply` procedure (see Known limitations below).
 
 ## Known limitations
 

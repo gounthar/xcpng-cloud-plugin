@@ -118,7 +118,9 @@ public class XcpngIssuedAgentStore implements Saveable {
         }
         if (!seeded) {
             LOGGER.log(Level.INFO, () -> "Recorded " + present.size() + " existing XCP-ng agent(s) as issued");
-        } else if (reseed) {
+        }
+        // Whenever the property is set, first seed or not: left set, it trusts every unrecorded node on every start.
+        if (reseed) {
             int count = added;
             LOGGER.log(
                     Level.WARNING,
