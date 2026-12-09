@@ -159,7 +159,15 @@ class XcpngRefusedTeardownMonitorTest {
         String text = r.createWebClient().goTo("manage/").asNormalizedText();
 
         assertTrue(text.contains("Agent node-evil named VM vm-evil of cloud x; touch /tmp/p"), text);
-        assertFalse(text.contains("--cloud x;"), "a claimed name must never reach the command: " + text);
+        assertEquals(
+                null,
+                monitor().getRefused().stream()
+                        .filter(e -> e.getNodeName().equals("node-evil"))
+                        .findFirst()
+                        .orElseThrow()
+                        .getReaperCommand(),
+                "a claimed name must never reach the command");
+        assertFalse(text.contains("--cloud='x; touch"), "nor the page: " + text);
         assertTrue(
                 text.contains("python3 tools/reaper.py --cloud='xcpng'"),
                 "control: a configured cloud gets one: " + text);
@@ -186,10 +194,14 @@ class XcpngRefusedTeardownMonitorTest {
     @Test
     void theBannerSaysWhenTheStoreWasUnreadable(JenkinsRule r) throws Exception {
         monitor().record("node-365", "vm-365", "xcpng-lab", true);
+        monitor().record("node-other", "vm-other", "xcpng-lab", false);
 
         String text = r.createWebClient().goTo("manage/").asNormalizedText();
 
         assertTrue(text.contains("could not be read when Jenkins started"), text);
+        // Marked per row, so a list mixing both causes says which is which; the second row is the control.
+        assertTrue(text.contains("Agent node-365 named VM vm-365 of cloud xcpng-lab (store unreadable)"), text);
+        assertFalse(text.contains("vm-other of cloud xcpng-lab (store unreadable)"), text);
     }
 
     @Test

@@ -13,6 +13,7 @@
               <j:when test="${entry.cloudName != null}">${%row(entry.nodeName, entry.vmRef, entry.cloudName)}</j:when>
               <j:otherwise>${%rowNoCloud(entry.nodeName, entry.vmRef)}</j:otherwise>
             </j:choose>
+            <j:if test="${entry.storeUnreadable}"><j:out value=" "/>${%unreadableRow}</j:if>
             <input type="hidden" name="node" value="${entry.nodeName}"/>
             <input type="hidden" name="vmRef" value="${entry.vmRef}"/>
             <f:submit value="${%forget}"/>
