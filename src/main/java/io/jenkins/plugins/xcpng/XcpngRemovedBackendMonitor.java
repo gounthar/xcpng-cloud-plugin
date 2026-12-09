@@ -3,6 +3,8 @@ package io.jenkins.plugins.xcpng;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
+import hudson.init.InitMilestone;
+import hudson.init.Initializer;
 import hudson.model.AdministrativeMonitor;
 import hudson.model.Node;
 import hudson.slaves.Cloud;
@@ -50,6 +52,22 @@ public class XcpngRemovedBackendMonitor extends AdministrativeMonitor {
 
     private static final Logger LOGGER = Logger.getLogger(XcpngRemovedBackendMonitor.class.getName());
 
+    /** The cloud's own logger, where this warning has always been written, so an existing log filter still sees it. */
+    private static final Logger CLOUD_LOGGER = Logger.getLogger(XcpngCloud.class.getName());
+
+    /**
+     * Log, once per start, each cloud still set up for the removed backend. Runs at the last milestone before startup
+     * completes, after configuration as code has applied its document, so it reads the clouds that document left, not
+     * the {@code config.xml} it replaced: logged while that file was being read, the warning named clouds that ended up
+     * on Xen Orchestra a moment later (#392). {@code COMPLETED} itself cannot be waited for from an initializer.
+     */
+    @Initializer(after = InitMilestone.JOB_CONFIG_ADAPTED)
+    public static void warnAtStartup() {
+        for (XcpngCloud cloud : removedBackendClouds()) {
+            CLOUD_LOGGER.log(Level.WARNING, () -> Messages.XcpngCloud_backend_removed("cloud '" + cloud.name + "'"));
+        }
+    }
+
     @NonNull
     @Override
     public String getDisplayName() {
@@ -70,6 +88,11 @@ public class XcpngRemovedBackendMonitor extends AdministrativeMonitor {
      */
     @NonNull
     public List<XcpngCloud> getClouds() {
+        return removedBackendClouds();
+    }
+
+    @NonNull
+    private static List<XcpngCloud> removedBackendClouds() {
         List<XcpngCloud> clouds = new ArrayList<>();
         for (Cloud cloud : Jenkins.get().clouds) {
             if (cloud instanceof XcpngCloud xcpng && xcpng.isConfiguredForRemovedBackend()) {
