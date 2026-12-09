@@ -220,6 +220,33 @@ def test_apply_with_empty_prefix_is_refused_before_the_pool_is_contacted(monkeyp
     assert caught.value.code == 2
 
 
+@pytest.mark.parametrize("cloud", ["", " ", "\t"])
+@pytest.mark.parametrize("apply", [False, True])
+def test_an_empty_cloud_is_refused_before_the_pool_is_contacted(monkeypatch, cloud, apply):
+    """`if args.cloud` reads an empty name as no filter, so --cloud='' would select every cloud's VMs."""
+    argv = ["reaper.py", f"--cloud={cloud}"] + (["--apply", "--include-live"] if apply else [])
+    monkeypatch.setattr(reaper.sys, "argv", argv)
+
+    def explode(*args, **kwargs):
+        raise AssertionError("connected to the pool despite an empty --cloud")
+
+    monkeypatch.setattr(reaper, "Xapi", explode)
+
+    with pytest.raises(SystemExit) as caught:
+        reaper.main()
+    assert caught.value.code == 2
+
+
+def test_a_named_cloud_still_filters(pool):
+    """Control for the test above: a real name passes the check and the run reaches the pool."""
+    fake = pool(
+        {"vm-1": vm_record("anything")},
+        argv=("reaper.py", "--cloud=xcpng"),
+    )
+    assert reaper.main() == 0
+    assert fake.destroyed == []
+
+
 def test_empty_prefix_without_apply_is_allowed(pool):
     """A dry run destroys nothing, so an empty prefix is harmless and useful for listing."""
     fake = pool(
