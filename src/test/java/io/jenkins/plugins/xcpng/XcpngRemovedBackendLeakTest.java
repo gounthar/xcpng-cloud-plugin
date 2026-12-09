@@ -118,7 +118,7 @@ class XcpngRemovedBackendLeakTest {
         String line = kept.get(0);
         assertTrue(line.contains("agent xcpng-linux-1a2b3c4d"), line);
         assertTrue(line.contains("https://xapi-pool.example.test"), line);
-        assertTrue(line.contains("tools/reaper.py --cloud xcpng"), line);
+        assertTrue(line.contains("python3 tools/reaper.py --cloud='xcpng'"), line);
         assertFalse(line.contains("Giving up"), line);
     }
 
@@ -146,7 +146,7 @@ class XcpngRemovedBackendLeakTest {
         List<String> kept =
                 severe.stream().filter(line -> line.contains(XAPI_VM)).toList();
         assertEquals(1, kept.size(), "said once, as on a cloud already moved to XO: " + severe);
-        assertTrue(kept.get(0).contains("tools/reaper.py --cloud xcpng"), kept.get(0));
+        assertTrue(kept.get(0).contains("python3 tools/reaper.py --cloud='xcpng'"), kept.get(0));
     }
 
     /**
@@ -216,7 +216,7 @@ class XcpngRemovedBackendLeakTest {
         assertTrue(text.contains("on https://xapi-pool.example.test"), text);
         assertTrue(text.contains("VM OpaqueRef:unnamed-1, agent name not recorded"), text);
         assertTrue(text.contains("Cloud xcpng:"), text);
-        assertTrue(text.contains("tools/reaper.py --cloud xcpng"), text);
+        assertTrue(text.contains("python3 tools/reaper.py --cloud='xcpng'"), text);
     }
 
     /**

@@ -49,6 +49,12 @@ public class XcpngHeldLeakMonitor extends AdministrativeMonitor {
         return XcpngLeakedVmStore.get().held();
     }
 
+    /** The dom0-checking dry run for {@code cloud}, as {@code message.jelly} prints it. */
+    @NonNull
+    public String reaperCommand(@NonNull String cloud) {
+        return ReaperCommand.forCloud(cloud, "--dom0-check");
+    }
+
     /**
      * Stop tracking the held entries of {@code cloud} whose ref is {@code vmRef}. Only held ones: an ordinary
      * entry is retried by the sweep and leaves on its own, so it is not this banner's to forget. A ref that no
