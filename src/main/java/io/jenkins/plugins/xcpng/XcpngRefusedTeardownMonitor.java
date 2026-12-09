@@ -194,6 +194,19 @@ public class XcpngRefusedTeardownMonitor extends AdministrativeMonitor implement
             return cloudName;
         }
 
+        /**
+         * The cloud name to put in the reaper command, or null to show none. The claimed name is the node's, which
+         * is exactly what cannot be trusted here, and the view prints it inside a command an administrator is told
+         * to copy into a shell. So only a name that is exactly a cloud configured on this controller, which an
+         * administrator chose, is offered as a command; anything else is shown as data only.
+         */
+        @CheckForNull
+        public String getReaperCloud() {
+            return cloudName != null && Jenkins.get().clouds.getByName(cloudName) instanceof XcpngCloud
+                    ? cloudName
+                    : null;
+        }
+
         public boolean isStoreUnreadable() {
             return storeUnreadable;
         }

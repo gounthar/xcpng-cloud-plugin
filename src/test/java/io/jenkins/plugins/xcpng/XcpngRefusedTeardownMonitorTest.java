@@ -134,15 +134,33 @@ class XcpngRefusedTeardownMonitorTest {
 
     @Test
     void theBannerNamesTheClaimAndTheDryRun(JenkinsRule r) throws Exception {
-        monitor().record("node-365", "vm-365", "xcpng-lab", false);
+        r.jenkins.clouds.add(cloudBackedBy(new FakeHypervisorClient("jenkins-golden-debian")));
+        monitor().record("node-365", "vm-365", "xcpng", false);
         monitor().record("node-nocloud", "vm-nocloud", null, false);
 
         String text = r.createWebClient().goTo("manage/").asNormalizedText();
 
-        assertTrue(text.contains("Agent node-365 named VM vm-365 of cloud xcpng-lab"), text);
-        assertTrue(text.contains("tools/reaper.py --cloud xcpng-lab"), text);
+        assertTrue(text.contains("Agent node-365 named VM vm-365 of cloud xcpng"), text);
+        assertTrue(text.contains("tools/reaper.py --cloud xcpng"), text);
         assertTrue(text.contains("Agent node-nocloud named VM vm-nocloud, with no cloud"), text);
         assertFalse(text.contains("could not be read when Jenkins started"), "control for the test below: " + text);
+    }
+
+    /**
+     * The claimed cloud name is the node's, and the node is the untrusted part. A name that is no configured cloud is
+     * shown as data and never inside the command an administrator copies into a shell.
+     */
+    @Test
+    void anUnconfiguredCloudNameGetsNoCommand(JenkinsRule r) throws Exception {
+        r.jenkins.clouds.add(cloudBackedBy(new FakeHypervisorClient("jenkins-golden-debian")));
+        monitor().record("node-evil", "vm-evil", "x; touch /tmp/p", false);
+        monitor().record("node-ok", "vm-ok", "xcpng", false);
+
+        String text = r.createWebClient().goTo("manage/").asNormalizedText();
+
+        assertTrue(text.contains("Agent node-evil named VM vm-evil of cloud x; touch /tmp/p"), text);
+        assertFalse(text.contains("--cloud x;"), "a claimed name must never reach the command: " + text);
+        assertTrue(text.contains("tools/reaper.py --cloud xcpng"), "control: a configured cloud gets one: " + text);
     }
 
     @Test
