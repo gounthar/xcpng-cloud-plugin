@@ -75,6 +75,20 @@ jobs:
       - name: Build, test and package
         run: mvn -B -ntp verify
 
+      # Without -Dtest, the parent POM's all-tests profile sets maven.test.redirectTestOutputToFile,
+      # so what a test logged goes to target/surefire-reports/*-output.txt and the job log keeps
+      # only the assertion. For a test that fails once in fifty runs that file is the only record
+      # of what the controller did: run 45958215938 failed on an assertion that more than one
+      # ordering could produce, and there was nothing left to tell them apart.
+      - name: Keep the test output of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports-jdk${{ matrix.java }}
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # A workflow file that fails the Actions schema does not produce a lint error anyone can read.
   # GitHub attributes the invalid file to the triggering push and emits a run with zero jobs and a
   # failure conclusion, on an event the file does not even subscribe to. yamllint reports nothing,
