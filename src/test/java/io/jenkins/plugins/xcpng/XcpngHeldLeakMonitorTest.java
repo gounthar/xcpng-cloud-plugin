@@ -82,7 +82,7 @@ class XcpngHeldLeakMonitorTest {
 
         assertTrue(text.contains("vm-held-306"), text);
         assertTrue(text.contains("Cloud xcpng-lab:"), text);
-        assertTrue(text.contains("tools/reaper.py --cloud xcpng-lab --dom0-check"), text);
+        assertTrue(text.contains("python3 tools/reaper.py --cloud='xcpng-lab' --dom0-check"), text);
     }
 
     /**

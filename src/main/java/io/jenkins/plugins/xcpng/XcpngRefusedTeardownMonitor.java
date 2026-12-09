@@ -215,11 +215,7 @@ public class XcpngRefusedTeardownMonitor extends AdministrativeMonitor implement
         @CheckForNull
         public String getReaperCommand() {
             String cloud = getReaperCloud();
-            return cloud == null ? null : "python3 tools/reaper.py --cloud=" + shellQuote(cloud);
-        }
-
-        static String shellQuote(String s) {
-            return "'" + s.replace("'", "'\\''") + "'";
+            return cloud == null ? null : ReaperCommand.forCloud(cloud);
         }
 
         public boolean isStoreUnreadable() {
