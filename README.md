@@ -480,6 +480,15 @@ decision, add a logger for `io.jenkins.plugins.xcpng.XcpngNoDelayProvisionerStra
 **Manage Jenkins** then **System Log**; each round in which a build waits with no free executor logs the
 number of waiting builds and what was planned for them.
 
+**A banner lists agents whose teardown was refused because the plugin did not issue them.** The plugin
+keeps a record of the connection details and VM it gave each agent, and an agent that no longer matches it
+(a `config.xml` edited or copied by hand, a node restored from another controller's backup, or every agent
+when that record could not be read at startup) is never given a session to the pool. Its teardown destroys
+nothing, and the banner under **Manage Jenkins** names the node, the VM it claimed and its cloud. None of
+that has been checked against the pool, and nothing on the list is ever deleted automatically. Find the
+plugin's VMs by owner marker with a dry run of `tools/reaper.py --cloud <cloud>`, reclaim the ones that
+belong to no running agent, then press **Forget** on the row.
+
 ## Known limitations
 
 - **Teardown trusts XAPI's `power_state` unless the agent is still connected.** The plugin destroys a

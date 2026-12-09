@@ -61,6 +61,12 @@ public class XcpngIssuedAgentStore implements Saveable {
      */
     private volatile boolean seeded;
 
+    /**
+     * Whether the store file existed at startup and could not be read, in which case no existing agent is trusted.
+     * Not persisted: it describes this start, and the next successful write replaces the damaged file.
+     */
+    private transient volatile boolean unreadable;
+
     public XcpngIssuedAgentStore() {
         load();
     }
@@ -98,6 +104,11 @@ public class XcpngIssuedAgentStore implements Saveable {
             seeded = true;
             saveQuietly();
         }
+    }
+
+    /** Whether the store file could not be read at this start, so that every existing agent is refused. */
+    boolean isUnreadable() {
+        return unreadable;
     }
 
     /** Record the snapshot an agent was built with. Called from its constructor and nowhere else. */
@@ -199,6 +210,7 @@ public class XcpngIssuedAgentStore implements Saveable {
                                 + " their VMs must be reclaimed with tools/reaper.py");
                 issuedByNode = new ConcurrentHashMap<>();
                 seeded = true;
+                unreadable = true;
             }
         }
         Map<String, Issued> concurrent = new ConcurrentHashMap<>();

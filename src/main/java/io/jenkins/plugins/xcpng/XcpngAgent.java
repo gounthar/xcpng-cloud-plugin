@@ -603,7 +603,9 @@ public class XcpngAgent extends AbstractCloudSlave implements TrackedItem {
         // the monitor together with raising tornDown, so a clone still in flight is refused by adoptVmRef
         // rather than adopted after this read has missed it (#305).
         final String vmRef;
+        final boolean secondTeardown;
         synchronized (this) {
+            secondTeardown = tornDown;
             tornDown = true;
             vmRef = this.vmRef;
         }
@@ -630,6 +632,17 @@ public class XcpngAgent extends AbstractCloudSlave implements TrackedItem {
             listener.getLogger()
                     .println("This agent's connection details are not the ones the XCP-ng plugin issued it;"
                             + " not destroying VM " + vmRef + ". Reclaim it with tools/reaper.py if it is ours.");
+            // Listed for an administrator (#365), as the node claims it and for nothing else to act on. Not on a
+            // second teardown of the same node: the first one forgot its record, which is why it reads as not
+            // issued now, and its VM was already destroyed or listed then.
+            if (!secondTeardown) {
+                XcpngRefusedTeardownMonitor.get()
+                        .record(
+                                getNodeName(),
+                                vmRef,
+                                getCloudName(),
+                                XcpngIssuedAgentStore.get().isUnreadable());
+            }
             return;
         }
         XcpngCloud cloud = getCloud();

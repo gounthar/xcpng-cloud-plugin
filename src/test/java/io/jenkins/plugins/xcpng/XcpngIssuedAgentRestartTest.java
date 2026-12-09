@@ -40,10 +40,15 @@ class XcpngIssuedAgentRestartTest {
     void anUnissuedNodeStaysRefusedAcrossARestart() throws Throwable {
         String[] vmRef = new String[1];
         sessions.then(r -> vmRef[0] = provisionAndWriteForeign(r));
-        sessions.then(r -> assertEquals(
-                Set.of(vmRef[0]),
-                leaksOnceReclaimed(r),
-                "only the provisioned agent's" + " teardown may reach the pool; the foreign node's must be refused"));
+        sessions.then(r -> {
+            assertEquals(
+                    Set.of(vmRef[0]),
+                    leaksOnceReclaimed(r),
+                    "only the provisioned agent's"
+                            + " teardown may reach the pool; the foreign node's must be refused");
+            // The refusal is listed for an administrator (#365), as the node claimed it.
+            assertEquals(List.of(FOREIGN + " " + FOREIGN_VM + " false"), refusedTeardowns());
+        });
     }
 
     @Test
@@ -73,7 +78,19 @@ class XcpngIssuedAgentRestartTest {
         });
         // Unlike a missing store, a damaged one is not a first start: neither teardown may reach the pool.
         // anUnissuedNodeStaysRefusedAcrossARestart is the control, where the provisioned agent's does.
-        sessions.then(r -> assertEquals(Set.of(), leaksOnceReclaimed(r)));
+        sessions.then(r -> {
+            assertEquals(Set.of(), leaksOnceReclaimed(r));
+            // Both are listed, each saying the store could not be read: that is one cause with many rows (#365).
+            assertEquals(
+                    List.of(NAME + " vm/" + NAME + "/1 true", FOREIGN + " " + FOREIGN_VM + " true"),
+                    refusedTeardowns().stream().sorted().toList());
+        });
+    }
+
+    private static List<String> refusedTeardowns() {
+        return XcpngRefusedTeardownMonitor.get().getRefused().stream()
+                .map(e -> e.getNodeName() + " " + e.getVmRef() + " " + e.isStoreUnreadable())
+                .toList();
     }
 
     /** Provision one agent, then write a second, unissued node next to it on disk. Returns the agent's VM handle. */
