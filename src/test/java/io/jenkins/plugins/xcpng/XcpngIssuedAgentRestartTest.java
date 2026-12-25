@@ -185,6 +185,15 @@ class XcpngIssuedAgentRestartTest {
             }
             Thread.sleep(50);
         }
+        // The next session sees only what is on disk. addNode's own save returned before the wait above, and the
+        // launcher's save is part of the launch it waited out, so both writes are over. If the file still lacks the
+        // handle, addNode's write landed last with a copy taken before the clone (#385), and the agent would reload
+        // as never having had a VM. Fail here, saying so, rather than as a missing leak in the next session.
+        String saved = Files.readString(
+                new File(r.jenkins.getRootDir(), "nodes/" + NAME + "/config.xml").toPath(), StandardCharsets.UTF_8);
+        assertTrue(
+                saved.contains("<vmRef>" + agent.getVmRef() + "</vmRef>"),
+                "the launch is over but " + NAME + "'s config.xml does not hold its VM handle (#385): " + saved);
         String foreign = Jenkins.XSTREAM2
                 .toXML(agent)
                 .replace("<name>" + NAME + "</name>", "<name>" + FOREIGN + "</name>")
