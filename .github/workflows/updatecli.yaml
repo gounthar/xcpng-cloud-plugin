@@ -73,7 +73,7 @@ jobs:
 
       # Pinned. Dependabot's github-actions ecosystem keeps this one current.
       - name: Install Updatecli
-        uses: updatecli/updatecli-action@v3.11.0
+        uses: updatecli/updatecli-action@8aa7bec31d6463e47c947f06c6b1df7dba276e07  # v3.11.0
 
       - name: Diff
         run: |
